@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Top 200 Spielereihen — Final (v2)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{ --muted:#bfc6cc; --accent:#00d66c; --accent2:#00a3ff; }
+  body{ margin:0; font-family:Inter,Arial,sans-serif; background:linear-gradient(180deg,#0b0c0d 0%, #0f1113 100%); color:#e6eef6; padding:36px; }
+  .container{max-width:1200px; margin:34px auto 120px}
+  .top-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:18px; }
+  .card{ background:#141617; border-radius:14px; padding:18px; transition:transform .22s, box-shadow .22s; box-shadow:0 4px 14px rgba(2,6,23,0.6); cursor:pointer; position:relative; overflow:visible }
+  .card:hover{ transform:translateY(-4px); box-shadow:0 10px 26px rgba(0,0,0,0.7); }
+  .card .rank{ font-weight:900; font-size:22px; }
+  .card .title{ font-size:20px; font-weight:800; margin-top:6px }
+  .small-entry{ background:#141617; border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:6px; position:relative; cursor:pointer; transition:transform .22s, box-shadow .22s; box-shadow:0 3px 10px rgba(0,0,0,0.55); }
+  .small-entry:hover{ transform:translateY(-4px); box-shadow:0 8px 18px rgba(0,0,0,0.7); }
+  .saved-indicator{ font-size:13px; margin-left:12px; color:#00ff88 }
+  .card-cover-small{ display:none; }
+  .card .content-wrap{ margin-left:0 }
+  .small-entry .entry-cover{ width:40px; height:40px; border-radius:6px; overflow:hidden; margin-right:10px; flex-shrink:0; display:inline-block; vertical-align:middle }
+  
+  .cover-btn{
+    position:absolute;
+    bottom:10px;
+    left:10px;
+    background:rgba(0,0,0,0.55);
+    border:1px solid rgba(255,255,255,0.18);
+    color:var(--muted);
+    padding:6px 8px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:12px;
+    z-index:4;
+  }
+  
+  .small-cover-btn{
+    position:absolute;
+    bottom:8px;
+    left:8px;
+    width:22px;
+    height:22px;
+    border-radius:6px;
+    border:1px solid rgba(255,255,255,0.18);
+    background:rgba(0,0,0,0.55);
+    color:var(--muted);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    font-size:11px;
+    z-index:4;
+  }
+  #detailPage{ display:none; position:fixed; inset:0; background:linear-gradient(180deg, rgba(2,4,6,0.95), rgba(2,4,6,0.98)); z-index:3000; color:#e6eef6; overflow:auto; }
+  .detail-inner{ max-width:1300px; margin:20px auto; padding:32px; }
+  .detail-hero{ display:flex; gap:24px; align-items:flex-start; }
+  .detail-cover{ width:260px; height:320px; border-radius:12px; background:linear-gradient(180deg,#1a1f22,#0f1113); display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; color:#fff; overflow:hidden }
+  .detail-meta{ flex:1 }
+  .panel{ background:#141617; border-radius:12px; padding:16px; margin-top:12px }
+
+  .detail-feed{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    background:transparent;
+    padding:0;
+  }
+  .detail-card{
+    background:rgba(15,23,42,0.96);
+    border-radius:14px;
+    padding:14px 16px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.65);
+    border:1px solid rgba(148,163,184,0.15);
+  }
+  .detail-card-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:10px;
+  }
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    padding:4px 10px;
+    border-radius:999px;
+    background:rgba(56,189,248,0.1);
+    color:rgba(56,189,248,0.95);
+    font-size:12px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+  }
+  .rating-value{
+    font-size:26px;
+    font-weight:900;
+    color:#fbbf24;
+    text-shadow:0 0 10px rgba(251,191,36,0.9);
+    min-width:60px;
+    text-align:right;
+  }
+  .rating-slider-row{
+    margin-top:6px;
+  }
+  #detailScore{
+    -webkit-appearance:none;
+    appearance:none;
+    width:100%;
+    height:16px;
+    border-radius:999px;
+    background:linear-gradient(90deg,#22c55e,#0ea5e9,#a855f7);
+    outline:none;
+    box-shadow:0 0 18px rgba(56,189,248,0.65);
+  }
+  #detailScore::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    appearance:none;
+    width:24px;
+    height:24px;
+    border-radius:50%;
+    background:#f9fafb;
+    border:2px solid #22c55e;
+    box-shadow:0 0 16px rgba(34,197,94,0.9);
+    cursor:pointer;
+    margin-top:-5px;
+  }
+  #detailScore::-moz-range-thumb{
+    width:24px;
+    height:24px;
+    border-radius:50%;
+    background:#f9fafb;
+    border:2px solid #22c55e;
+    box-shadow:0 0 16px rgba(34,197,94,0.9);
+    cursor:pointer;
+  }
+  .comment-card{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .comment-header{
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  .avatar-circle{
+    width:32px;
+    height:32px;
+    border-radius:999px;
+    background:radial-gradient(circle at 30% 30%, #22c55e, #0f172a);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:18px;
+  }
+  .comment-meta{
+    display:flex;
+    flex-direction:column;
+  }
+  .comment-label{
+    font-size:14px;
+    font-weight:600;
+  }
+  .comment-hint{
+    font-size:12px;
+    color:var(--muted);
+  }
+  .comment-input{
+    margin-top:4px;
+    width:100%;
+    min-height:160px;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid rgba(148,163,184,0.4);
+    background:rgba(15,23,42,0.95);
+    color:inherit;
+    resize:vertical;
+    box-shadow:inset 0 0 0 1px rgba(15,23,42,0.9);
+  }
+  .comment-input:focus{
+    outline:none;
+    border-color:rgba(59,130,246,0.9);
+    box-shadow:0 0 0 1px rgba(59,130,246,0.8), 0 0 18px rgba(59,130,246,0.6);
+  }
+  .media-card .media-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:8px;
+  }
+  .media-title{
+    font-size:14px;
+    font-weight:600;
+  }
+  .camera-btn{
+    width:32px;
+    height:32px;
+    border-radius:999px;
+    border:1px solid rgba(148,163,184,0.7);
+    background:rgba(15,23,42,0.9);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    font-size:18px;
+    color:var(--muted);
+  }
+  .camera-btn:hover{
+    box-shadow:0 0 14px rgba(59,130,246,0.8);
+    transform:translateY(-1px);
+  }
+  .thumbs{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:4px;
+  }
+  .thumb-item{
+    position:relative;
+    width:96px;
+    height:96px;
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 6px 18px rgba(15,23,42,0.9);
+  }
+  .thumb-item img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+  }
+  .thumb-item .del{
+    position:absolute;
+    top:4px;
+    right:4px;
+    width:18px;
+    height:18px;
+    border-radius:999px;
+    background:rgba(0,0,0,0.7);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    cursor:pointer;
+  }
+
+  .upload-area{ border:2px dashed rgba(255,255,255,0.04); border-radius:10px; padding:12px; text-align:center; color:var(--muted); margin-top:8px; }
+  .thumbs{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .thumb-item{ width:140px; height:90px; border-radius:8px; overflow:hidden; position:relative; background:#071218; display:flex; align-items:center; justify-content:center; }
+  .thumb-item img{ width:100%; height:100%; object-fit:cover }
+  .del{ position:absolute; top:6px; right:6px; background:rgba(0,0,0,0.5); padding:4px 6px; border-radius:6px; cursor:pointer; font-size:12px }
+  .btn-primary{ background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#07110a; padding:10px 14px; border-radius:10px; font-weight:800; cursor:pointer; border:none }
+
+  
+  .status-toggle{
+    position:absolute;
+    top:8px;
+    right:8px;
+    width:22px;
+    height:22px;
+    border-radius:6px;
+    border:2px solid #555;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:14px;
+    cursor:pointer;
+    background:rgba(0,0,0,0.5);
+    color:#999;
+    z-index:5;
+    transition:background .2s, transform .15s, box-shadow .2s, border-color .2s, color .2s;
+  }
+  .status-toggle:hover{
+    transform:scale(1.05);
+    box-shadow:0 0 8px rgba(255,255,255,0.25);
+  }
+  .card.completed,
+  .small-entry.completed{
+    background:linear-gradient(135deg,#062414,#00d66c);
+    color:#07110a;
+    box-shadow:0 0 18px rgba(0,255,136,0.8);
+  }
+  .card.completed .title,
+  .card.completed .rank,
+  .small-entry.completed .num,
+  .small-entry.completed span{
+    color:#07110a;
+    text-shadow:0 0 8px rgba(255,255,255,0.65);
+  }
+  .card.completed .status-toggle,
+  .small-entry.completed .status-toggle{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#07110a;
+    box-shadow:0 0 10px rgba(0,255,136,0.9);
+  }
+
+  
+  .card.has-cover .title,
+  .card.has-cover .rank,
+  .card.has-cover .saved-indicator,
+  .card.has-cover .status-toggle,
+  .small-entry.has-cover .num,
+  .small-entry.has-cover span{
+    text-shadow:0 0 10px rgba(0,0,0,0.9);
+  }
+.fireworks{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    overflow:visible;
+    border-radius:inherit;
+  }
+  .fireworks span{
+    position:absolute;
+    font-size:30px;
+    opacity:0;
+    animation:pop-float 0.9s ease-out forwards;
+  }
+  .fireworks span:nth-child(1){
+    left:50%;
+    top:10%;
+  }
+  .fireworks span:nth-child(2){
+    left:15%;
+    top:30%;
+    animation-delay:0.05s;
+  }
+  .fireworks span:nth-child(3){
+    left:80%;
+    top:35%;
+    animation-delay:0.1s;
+  }
+  .fireworks span:nth-child(4){
+    left:25%;
+    top:75%;
+    animation-delay:0.15s;
+  }
+  .fireworks span:nth-child(5){
+    left:70%;
+    top:80%;
+    animation-delay:0.2s;
+  }
+@keyframes pop-float{
+    0%{ transform:scale(0.4) translateY(10%); opacity:0; }
+    20%{ opacity:1; }
+    100%{ transform:scale(1.2) translateY(-40%); opacity:0; }
+  }
+
+
+.camera-btn{
+ width:32px;height:32px;border-radius:50%;
+ border:1px solid rgba(255,255,255,0.25);
+ background:rgba(0,0,0,0.55);
+ display:flex;align-items:center;justify-content:center;
+ cursor:pointer;font-size:16px;color:var(--muted);
+}
+.camera-btn:hover{box-shadow:0 0 10px rgba(255,255,255,0.35);}
+
+
+  .cover-hint{
+    font-size:11px;
+    color:var(--muted);
+    margin-left:6px;
+    white-space:nowrap;
+  }
+
+
+  
+  .rating-ring{
+    position:absolute;
+    bottom:10px;
+    right:10px;
+    width:38px;
+    height:38px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    pointer-events:none;
+    z-index:3;
+    opacity:0.9;
+  }
+  .rating-ring-inner{
+    position:relative;
+    width:100%;
+    height:100%;
+    border-radius:999px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 0 12px rgba(34,197,94,0.45);
+  }
+  .rating-ring-bg{
+    position:absolute;
+    inset:0;
+    border-radius:999px;
+    background:conic-gradient(rgba(34,197,94,0.9) 0deg 0deg, rgba(239,68,68,0.7) 0deg 360deg);
+  }
+  .rating-ring-center{
+    position:absolute;
+    inset:9px;
+    border-radius:999px;
+    background:rgba(15,23,42,0.92);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    font-weight:800;
+    color:#e5e7eb;
+    box-shadow:0 0 8px rgba(15,23,42,0.9);
+  }
+  .rating-ring-label{
+    line-height:1;
+    text-shadow:0 0 4px rgba(0,0,0,0.8);
+  }
+
+
+  body{
+    margin:0;
+    font-family:Inter,Arial,sans-serif;
+    background:
+      radial-gradient(circle at 0% 0%, rgba(56,189,248,0.16), transparent 55%),
+      radial-gradient(circle at 100% 100%, rgba(34,197,94,0.18), transparent 55%),
+      linear-gradient(180deg,#050609 0%, #05070a 40%, #030712 100%);
+    color:#e6eef6;
+    padding:32px 20px 48px;
+  }
+  .container{
+    max-width:1200px;
+    margin:40px auto 120px;
+  }
+  header{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    margin-bottom:20px;
+  }
+  header h1{
+    margin:0;
+    font-size:30px;
+    letter-spacing:0.03em;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:linear-gradient(120deg,#e5e7eb,#38bdf8,#22c55e);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  header h2{
+    margin:0;
+    font-size:13px;
+    font-weight:400;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.18em;
+  }
+  .section-label{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:4px 11px;
+    border-radius:999px;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.16em;
+    color:#a5f3fc;
+    background:rgba(15,23,42,0.9);
+    border:1px solid rgba(148,163,184,0.45);
+    backdrop-filter:blur(12px);
+    margin:26px 0 10px;
+  }
+  .section-label::before{
+    content:"◆";
+    font-size:9px;
+    color:#22c55e;
+  }
+  #progressBox{
+    max-width:1200px;
+    margin:0 auto 18px;
+    padding:8px 14px;
+    border-radius:999px;
+    font-size:12px;
+    color:var(--muted);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:rgba(15,23,42,0.9);
+    border:1px solid rgba(148,163,184,0.4);
+    box-shadow:0 10px 30px rgba(0,0,0,0.5);
+    backdrop-filter:blur(10px);
+  }
+  #progressBox::before{
+    content:"⚡";
+    font-size:14px;
+  }
+  .top-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:20px;
+  }
+  .card{
+    border-radius:18px;
+    padding:18px 16px 22px;
+    box-shadow:0 14px 36px rgba(0,0,0,0.8);
+    border:1px solid rgba(15,23,42,0.85);
+    position:relative;
+    overflow:visible;
+  }
+  .card::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    border:1px solid rgba(148,163,184,0.24);
+    pointer-events:none;
+    opacity:0;
+    transition:opacity 0.2s ease-out, transform 0.2s ease-out;
+    transform:scale(0.98);
+  }
+  .card:hover::after{
+    opacity:1;
+    transform:scale(1);
+  }
+  .card .rank{
+    font-size:18px;
+    opacity:0.9;
+  }
+  .card .title{
+    font-size:19px;
+  }
+  .small-meta{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.16em;
+    color:rgba(226,232,240,0.7);
+    margin-top:10px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .saved-indicator{
+    font-size:11px;
+    color:#4ade80;
+  }
+
+  .image-lightbox{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.86);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:4000;
+    backdrop-filter:blur(6px);
+  }
+  .image-lightbox-inner{
+    max-width:90vw;
+    max-height:90vh;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    align-items:center;
+  }
+  .image-lightbox-main{
+    position:relative;
+    max-width:90vw;
+    max-height:80vh;
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 22px 60px rgba(0,0,0,0.9);
+    background:#020617;
+  }
+  .image-lightbox-main img{
+    display:block;
+    max-width:90vw;
+    max-height:80vh;
+    object-fit:contain;
+  }
+  .image-lightbox-counter{
+    font-size:12px;
+    color:var(--muted);
+  }
+  .image-lightbox-close{
+    position:absolute;
+    top:10px;
+    right:10px;
+    width:28px;
+    height:28px;
+    border-radius:999px;
+    border:1px solid rgba(148,163,184,0.6);
+    background:rgba(15,23,42,0.95);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:14px;
+    cursor:pointer;
+    color:#e5e7eb;
+  }
+  .image-lightbox-prev,
+  .image-lightbox-next{
+    position:absolute;
+    top:50%;
+    transform:translateY(-50%);
+    width:34px;
+    height:34px;
+    border-radius:999px;
+    border:1px solid rgba(148,163,184,0.6);
+    background:rgba(15,23,42,0.95);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:18px;
+    cursor:pointer;
+    color:#e5e7eb;
+  }
+  .image-lightbox-prev{ left:10px; }
+  .image-lightbox-next{ right:10px; }
+</style>
+</head>
+<body>
+<div id="progressBox">Fortschritt: 0 / 200</div>
+<div class="container" id="listContainer">
+  <header><h1>🎮 Die Top 200 Spielereihen (2005–2025)</h1><h2 style="color:var(--muted)">— Kritiker · Influencer · Öffentlichkeit —</h2></header>
+  <div class="section-label">🔥 Top 1–20 — Iconic & Genre-defining</div>
+  <div class="top-grid">
+<div class="card" data-game="thelegendofzelda" data-title="The Legend of Zelda – Reihe" style="background:#e60012;">
+        <div class="rank">#1</div>
+       <div class="title">
+  <a href="spiel.html?game=zelda" style="color:white;text-decoration:none;">The Legend of Zelda – Reihe</a>
+</div>
+<div class="small-meta"><span class="saved-indicator" data-ind="thelegendofzelda"></span></div></div>
+
+      
+<div class="card" data-game="thewitcher" data-title="The Witcher – Reihe" style="background:#1e1f22;">
+        <div class="rank">#2</div>
+        <div class="title">The Witcher – Reihe</div>
+        <div class="desc">Vor allem Witcher 3 setzte neue Standards für Storytelling, Open World und RPG-Design.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="thewitcher"></span></div></div>
+
+      
+<div class="card" data-game="eldenring" data-title="Elden Ring / Dark Souls – FromSoftware-Reihe" style="background:#003791;">
+        <div class="rank">#3</div>
+        <div class="title">Elden Ring / Dark Souls – FromSoftware-Reihe</div>
+        <div class="desc">Prägte ein ganzes Genre, definierte Schwierigkeit und atmosphärisches Design neu.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="eldenring"></span></div></div>
+
+      
+<div class="card" data-game="grandtheftauto" data-title="Grand Theft Auto – Reihe" style="background:#000000;">
+        <div class="rank">#4</div>
+        <div class="title">Grand Theft Auto – Reihe</div>
+        <div class="desc">Kulturelles Phänomen; GTA V eines der meistverkauften Spiele aller Zeiten.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="grandtheftauto"></span></div></div>
+
+      
+<div class="card" data-game="reddeadredemption" data-title="Red Dead Redemption – Reihe" style="background:#ff4f00;">
+        <div class="rank">#5</div>
+        <div class="title">Red Dead Redemption – Reihe</div>
+        <div class="desc">RDR2 gilt als eines der realistischsten und emotionalsten Spiele überhaupt.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="reddeadredemption"></span></div></div>
+
+      
+<div class="card" data-game="halflife" data-title="Half-Life – Reihe" style="background:#006f3c;">
+        <div class="rank">#6</div>
+        <div class="title">Half-Life – Reihe</div>
+        <div class="desc">Mit Half-Life Alyx definierte VR neu und bleibt der “Goldstandard” für Ego-Shooter-Narrative.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="halflife"></span></div></div>
+
+      
+<div class="card" data-game="masseffect" data-title="Mass Effect – Reihe" style="background:#0b4fa8;">
+        <div class="rank">#7</div>
+        <div class="title">Mass Effect – Reihe</div>
+        <div class="desc">Legendäre Sci-Fi-Storytelling-Reihe mit tiefen Entscheidungen & Charakteren.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="masseffect"></span></div></div>
+
+      
+<div class="card" data-game="godofwar" data-title="God of War – Reihe" style="background:#ca0000;">
+        <div class="rank">#8</div>
+        <div class="title">God of War – Reihe</div>
+        <div class="desc">Die Modern-Reboot-Ära (2018, Ragnarök) zählt zu den bestbewerteten Spielen aller Zeiten.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="godofwar"></span></div></div>
+
+      
+<div class="card" data-game="theelderscrolls" data-title="The Elder Scrolls – Reihe" style="background:#4d4dff;">
+        <div class="rank">#9</div>
+        <div class="title">The Elder Scrolls – Reihe</div>
+        <div class="desc">Skyrim wurde zum kulturellen Dauerbrenner und Open-World-Benchmark.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="theelderscrolls"></span></div></div>
+
+      
+<div class="card" data-game="portal" data-title="Portal – Reihe" style="background:#28a428;">
+        <div class="rank">#10</div>
+        <div class="title">Portal – Reihe</div>
+        <div class="desc">Meisterwerk der Rätselkunst, Humor und Innovationskraft.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="portal"></span></div></div>
+
+      
+<div class="card" data-game="darksoulsinkldemonssouls" data-title="Dark Souls (inkl. Demon&#x27;s Souls / Bloodborne / Sekiro) – FromSoft-Collection" style="background:#6e0000;">
+        <div class="rank">#11</div>
+        <div class="title">Dark Souls (inkl. Demon's Souls / Bloodborne / Sekiro) – FromSoft-Collection</div>
+        <div class="desc">Genre-definierende „Soulsborne“-Familie.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="darksoulsinkldemonssouls"></span></div></div>
+
+      
+<div class="card" data-game="halo" data-title="Halo – Reihe" style="background:#3e3e3e;">
+        <div class="rank">#12</div>
+        <div class="title">Halo – Reihe</div>
+        <div class="desc">Prägt Konsolen-Shooter bis heute; ikonische Kampagnen und Multiplayer.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="halo"></span></div></div>
+
+      
+<div class="card" data-game="supermario" data-title="Super Mario – 3D-Reihe" style="background:#a00000;">
+        <div class="rank">#13</div>
+        <div class="title">Super Mario – 3D-Reihe</div>
+        <div class="desc">Odyssey & Galaxy gelten als Meisterwerke der Spielmechanik.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="supermario"></span></div></div>
+
+      
+<div class="card" data-game="cyberpunk2077" data-title="Cyberpunk 2077 (CDPR-Universum)" style="background:#222;">
+        <div class="rank">#14</div>
+        <div class="title">Cyberpunk 2077 (CDPR-Universum)</div>
+        <div class="desc">Nach Renovierung durch 2.0 & Phantom Liberty heute eines der bestbewerteten RPGs.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="cyberpunk2077"></span></div></div>
+
+      
+<div class="card" data-game="uncharted" data-title="Uncharted – Reihe" style="background:#0099d8;">
+        <div class="rank">#15</div>
+        <div class="title">Uncharted – Reihe</div>
+        <div class="desc">Kinohafte Inszenierung, ikonische Figuren, Benchmark für Action-Adventures.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="uncharted"></span></div></div>
+
+      
+<div class="card" data-game="persona" data-title="Persona – Reihe" style="background:#9333ff;">
+        <div class="rank">#16</div>
+        <div class="title">Persona – Reihe</div>
+        <div class="desc">Persona 5 Royal gilt als eines der besten JRPGs aller Zeiten.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="persona"></span></div></div>
+
+      
+<div class="card" data-game="thelastofus" data-title="The Last of Us – Reihe" style="background:#1b2838;">
+        <div class="rank">#17</div>
+        <div class="title">The Last of Us – Reihe</div>
+        <div class="desc">Emotionaler Maßstab für Storytelling und Charakterdrama.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="thelastofus"></span></div></div>
+
+      
+<div class="card" data-game="assassinscreed" data-title="Assassin’s Creed – Reihe" style="background:#454545;">
+        <div class="rank">#18</div>
+        <div class="title">Assassin’s Creed – Reihe</div>
+        <div class="desc">Open-World-Riesenerfolg mit historisch inspiriertem Gameplay.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="assassinscreed"></span></div></div>
+
+      
+<div class="card" data-game="fallout" data-title="Fallout – Reihe" style="background:#0054a6;">
+        <div class="rank">#19</div>
+        <div class="title">Fallout – Reihe</div>
+        <div class="desc">Fallout 3, New Vegas & 4 – prägende RPG-Open-World-Kultur.</div>
+      <div class="small-meta"><span class="saved-indicator" data-ind="fallout"></span></div></div>
+
+      
+<div class="card" data-game="residentevil" data-title="Resident Evil – Reihe" style="background:#cc0000;">
+        <div class="rank">#20</div>
+        <div class="title">Resident Evil – Reihe</div>
+        <div class="desc">Die Remakes & Village gehören zu den besten Horrortiteln der Ära.</div>
+      </div>
+
+  </div>
+  <div class="section-label">21–200 (kompakt & vollständig)</div>
+  <div class="compact top-grid">
+<div class="small-entry" data-game="bioshock"><span><span><span class="num">#21</span> Bioshock – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="bioshock"></span></div></div>
+<div class="small-entry" data-game="doom"><span><span><span class="num">#22</span> Doom – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="doom"></span></div></div>
+<div class="small-entry" data-game="monsterhunter"><span><span><span class="num">#23</span> Monster Hunter – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="monsterhunter"></span></div></div>
+<div class="small-entry" data-game="dragonage"><span><span><span class="num">#24</span> Dragon Age – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="dragonage"></span></div></div>
+<div class="small-entry" data-game="horizon"><span><span><span class="num">#25</span> Horizon – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="horizon"></span></div></div>
+<div class="small-entry" data-game="forzahorizon"><span><span><span class="num">#26</span> Forza Horizon / Motorsport</span></span><div class="small-meta"><span class="saved-indicator" data-ind="forzahorizon"></span></div></div>
+<div class="small-entry" data-game="borderlands"><span><span><span class="num">#27</span> Borderlands – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="borderlands"></span></div></div>
+<div class="small-entry" data-game="metalgearsolid"><span><span><span class="num">#28</span> Metal Gear Solid – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="metalgearsolid"></span></div></div>
+<div class="small-entry" data-game="civilization"><span><span><span class="num">#29</span> Civilization – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="civilization"></span></div></div>
+<div class="small-entry" data-game="metroidprime"><span><span><span class="num">#30</span> Metroid Prime – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="metroidprime"></span></div></div>
+<div class="small-entry" data-game="starwarsjedi"><span><span><span class="num">#31</span> Star Wars: Jedi – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="starwarsjedi"></span></div></div>
+<div class="small-entry" data-game="dishonored"><span><span><span class="num">#32</span> Dishonored – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="dishonored"></span></div></div>
+<div class="small-entry" data-game="xcom"><span><span><span class="num">#33</span> XCOM – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="xcom"></span></div></div>
+<div class="small-entry" data-game="hitman"><span><span><span class="num">#34</span> Hitman – World of Assassination</span></span><div class="small-meta"><span class="saved-indicator" data-ind="hitman"></span></div></div>
+<div class="small-entry" data-game="baldursgate"><span><span><span class="num">#35</span> Baldur’s Gate – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="baldursgate"></span></div></div>
+<div class="small-entry" data-game="deadspace"><span><span><span class="num">#36</span> Dead Space – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="deadspace"></span></div></div>
+<div class="small-entry" data-game="devilmaycry"><span><span><span class="num">#37</span> Devil May Cry – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="devilmaycry"></span></div></div>
+<div class="small-entry" data-game="farcry"><span><span><span class="num">#38</span> Far Cry – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="farcry"></span></div></div>
+<div class="small-entry" data-game="pikmin"><span><span><span class="num">#39</span> Pikmin – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="pikmin"></span></div></div>
+<div class="small-entry" data-game="nier"><span><span><span class="num">#40</span> Nier – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="nier"></span></div></div>
+<div class="small-entry" data-game="splatoon"><span><span><span class="num">#41</span> Splatoon – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="splatoon"></span></div></div>
+<div class="small-entry" data-game="gearsofwar"><span><span><span class="num">#42</span> Gears of War – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="gearsofwar"></span></div></div>
+<div class="small-entry" data-game="bayonetta"><span><span><span class="num">#43</span> Bayonetta – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="bayonetta"></span></div></div>
+<div class="small-entry" data-game="starcraftii"><span><span><span class="num">#44</span> StarCraft II – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="starcraftii"></span></div></div>
+<div class="small-entry" data-game="totalwar"><span><span><span class="num">#45</span> Total War – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="totalwar"></span></div></div>
+<div class="small-entry" data-game="diablo"><span><span><span class="num">#46</span> Diablo – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="diablo"></span></div></div>
+<div class="small-entry" data-game="wolfenstein"><span><span><span class="num">#47</span> Wolfenstein – New Era</span></span><div class="small-meta"><span class="saved-indicator" data-ind="wolfenstein"></span></div></div>
+<div class="small-entry" data-game="watchdogs"><span><span><span class="num">#48</span> Watch Dogs – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="watchdogs"></span></div></div>
+<div class="small-entry" data-game="alanwake"><span><span><span class="num">#49</span> Alan Wake – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="alanwake"></span></div></div>
+<div class="small-entry" data-game="citiesskylines"><span><span><span class="num">#50</span> Cities Skylines – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="citiesskylines"></span></div></div>
+<div class="small-entry" data-game="shadowofthecolossus"><span><span><span class="num">#51</span> Shadow of the Colossus / Team ICO</span></span><div class="small-meta"><span class="saved-indicator" data-ind="shadowofthecolossus"></span></div></div>
+<div class="small-entry" data-game="divinity"><span><span><span class="num">#52</span> Divinity – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="divinity"></span></div></div>
+<div class="small-entry" data-game="theevilwithin"><span><span><span class="num">#53</span> The Evil Within – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="theevilwithin"></span></div></div>
+<div class="small-entry" data-game="warhammer40kseries"><span><span><span class="num">#54</span> Warhammer 40K Series (PC)</span></span><div class="small-meta"><span class="saved-indicator" data-ind="warhammer40kseries"></span></div></div>
+<div class="small-entry" data-game="fireemblem"><span><span><span class="num">#55</span> Fire Emblem – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="fireemblem"></span></div></div>
+<div class="small-entry" data-game="tombraider"><span><span><span class="num">#56</span> Tomb Raider – Reboot-Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="tombraider"></span></div></div>
+<div class="small-entry" data-game="subnautica"><span><span><span class="num">#57</span> Subnautica – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="subnautica"></span></div></div>
+<div class="small-entry" data-game="hitmanabsolutionlegacy"><span><span><span class="num">#58</span> Hitman Absolution Legacy</span></span><div class="small-meta"><span class="saved-indicator" data-ind="hitmanabsolutionlegacy"></span></div></div>
+<div class="small-entry" data-game="justcause"><span><span><span class="num">#59</span> Just Cause – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="justcause"></span></div></div>
+<div class="small-entry" data-game="dragonquest"><span><span><span class="num">#60</span> Dragon Quest – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="dragonquest"></span></div></div>
+<div class="small-entry" data-game="rocketleague"><span><span><span class="num">#61</span> Rocket League</span></span><div class="small-meta"><span class="saved-indicator" data-ind="rocketleague"></span></div></div>
+<div class="small-entry" data-game="streetfighter"><span><span><span class="num">#62</span> Street Fighter – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="streetfighter"></span></div></div>
+<div class="small-entry" data-game="granturismo"><span><span><span class="num">#63</span> Gran Turismo – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="granturismo"></span></div></div>
+<div class="small-entry" data-game="shadowrun"><span><span><span class="num">#64</span> Shadowrun – PC-Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="shadowrun"></span></div></div>
+<div class="small-entry" data-game="starocean"><span><span><span class="num">#65</span> Star Ocean – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="starocean"></span></div></div>
+<div class="small-entry" data-game="ageofempires"><span><span><span class="num">#66</span> Age of Empires – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="ageofempires"></span></div></div>
+<div class="small-entry" data-game="darkestdungeon"><span><span><span class="num">#67</span> Darkest Dungeon – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="darkestdungeon"></span></div></div>
+<div class="small-entry" data-game="littlebigplanet"><span><span><span class="num">#68</span> LittleBigPlanet / Dreams</span></span><div class="small-meta"><span class="saved-indicator" data-ind="littlebigplanet"></span></div></div>
+<div class="small-entry" data-game="yakuza"><span><span><span class="num">#69</span> Yakuza / Like a Dragon – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="yakuza"></span></div></div>
+<div class="small-entry" data-game="borderlandstelltaleuniverse"><span><span><span class="num">#70</span> Borderlands Telltale Universe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="borderlandstelltaleuniverse"></span></div></div>
+<div class="small-entry" data-game="mafia"><span><span><span class="num">#71</span> Mafia – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="mafia"></span></div></div>
+<div class="small-entry" data-game="titanfall"><span><span><span class="num">#72</span> Titanfall / Apex Universe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="titanfall"></span></div></div>
+<div class="small-entry" data-game="quantumbreak"><span><span><span class="num">#73</span> Quantum Break / Control Universe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="quantumbreak"></span></div></div>
+<div class="small-entry" data-game="lifeisstrange"><span><span><span class="num">#74</span> Life is Strange – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="lifeisstrange"></span></div></div>
+<div class="small-entry" data-game="ori"><span><span><span class="num">#75</span> Ori – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="ori"></span></div></div>
+<div class="small-entry" data-game="fear"><span><span><span class="num">#76</span> FEAR – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="fear"></span></div></div>
+<div class="small-entry" data-game="prototype"><span><span><span class="num">#77</span> Prototype – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="prototype"></span></div></div>
+<div class="small-entry" data-game="darksiders"><span><span><span class="num">#78</span> Darksiders – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="darksiders"></span></div></div>
+<div class="small-entry" data-game="hollowknight"><span><span><span class="num">#79</span> Hollow Knight</span></span><div class="small-meta"><span class="saved-indicator" data-ind="hollowknight"></span></div></div>
+<div class="small-entry" data-game="cuphead"><span><span><span class="num">#80</span> Cuphead</span></span><div class="small-meta"><span class="saved-indicator" data-ind="cuphead"></span></div></div>
+<div class="small-entry" data-game="dishonored1"><span><span><span class="num">#81</span> Dishonored</span></span><div class="small-meta"><span class="saved-indicator" data-ind="dishonored1"></span></div></div>
+<div class="small-entry" data-game="hotlinemiami"><span><span><span class="num">#82</span> Hotline Miami – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="hotlinemiami"></span></div></div>
+<div class="small-entry" data-game="pathofexile"><span><span><span class="num">#83</span> Path of Exile</span></span><div class="small-meta"><span class="saved-indicator" data-ind="pathofexile"></span></div></div>
+<div class="small-entry" data-game="subnautica1"><span><span><span class="num">#84</span> Subnautica</span></span><div class="small-meta"><span class="saved-indicator" data-ind="subnautica1"></span></div></div>
+<div class="small-entry" data-game="kerbalspaceprogram"><span><span><span class="num">#85</span> Kerbal Space Program</span></span><div class="small-meta"><span class="saved-indicator" data-ind="kerbalspaceprogram"></span></div></div>
+<div class="small-entry" data-game="sleepingdogs"><span><span><span class="num">#86</span> Sleeping Dogs</span></span><div class="small-meta"><span class="saved-indicator" data-ind="sleepingdogs"></span></div></div>
+<div class="small-entry" data-game="stalker"><span><span><span class="num">#87</span> Stalker – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="stalker"></span></div></div>
+<div class="small-entry" data-game="mountblade"><span><span><span class="num">#88</span> Mount & Blade – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="mountblade"></span></div></div>
+<div class="small-entry" data-game="ftl"><span><span><span class="num">#89</span> FTL / Into the Breach</span></span><div class="small-meta"><span class="saved-indicator" data-ind="ftl"></span></div></div>
+<div class="small-entry" data-game="spelunky"><span><span><span class="num">#90</span> Spelunky – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="spelunky"></span></div></div>
+<div class="small-entry" data-game="planetcoaster"><span><span><span class="num">#91</span> Planet Coaster</span></span><div class="small-meta"><span class="saved-indicator" data-ind="planetcoaster"></span></div></div>
+<div class="small-entry" data-game="kingdomcomedeliverance"><span><span><span class="num">#92</span> Kingdom Come Deliverance</span></span><div class="small-meta"><span class="saved-indicator" data-ind="kingdomcomedeliverance"></span></div></div>
+<div class="small-entry" data-game="frostpunk"><span><span><span class="num">#93</span> Frostpunk</span></span><div class="small-meta"><span class="saved-indicator" data-ind="frostpunk"></span></div></div>
+<div class="small-entry" data-game="metro"><span><span><span class="num">#94</span> Metro – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="metro"></span></div></div>
+<div class="small-entry" data-game="dragonsdogma"><span><span><span class="num">#95</span> Dragon’s Dogma – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="dragonsdogma"></span></div></div>
+<div class="small-entry" data-game="banjokazooie"><span><span><span class="num">#96</span> Banjo-Kazooie (Neuauflage-Ära)</span></span><div class="small-meta"><span class="saved-indicator" data-ind="banjokazooie"></span></div></div>
+<div class="small-entry" data-game="deusex"><span><span><span class="num">#97</span> Deus Ex – Reboot-Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="deusex"></span></div></div>
+<div class="small-entry" data-game="prey"><span><span><span class="num">#98</span> Prey (Arkane)</span></span><div class="small-meta"><span class="saved-indicator" data-ind="prey"></span></div></div>
+<div class="small-entry" data-game="thief"><span><span><span class="num">#99</span> Thief (Reboots)</span></span><div class="small-meta"><span class="saved-indicator" data-ind="thief"></span></div></div>
+<div class="small-entry" data-game="hollowknight1"><span><span><span class="num">#100</span> Hollow Knight – Silksong Universe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="hollowknight1"></span></div></div>
+<div class="small-entry" data-game="rimworld"><span><span><span class="num">#101</span> RimWorld</span></span><div class="small-meta"><span class="saved-indicator" data-ind="rimworld"></span></div></div>
+<div class="small-entry" data-game="theforest"><span><span><span class="num">#102</span> The Forest / Sons of the Forest</span></span><div class="small-meta"><span class="saved-indicator" data-ind="theforest"></span></div></div>
+<div class="small-entry" data-game="terraria"><span><span><span class="num">#103</span> Terraria</span></span><div class="small-meta"><span class="saved-indicator" data-ind="terraria"></span></div></div>
+<div class="small-entry" data-game="factorio"><span><span><span class="num">#104</span> Factorio</span></span><div class="small-meta"><span class="saved-indicator" data-ind="factorio"></span></div></div>
+<div class="small-entry" data-game="stellaris"><span><span><span class="num">#105</span> Stellaris</span></span><div class="small-meta"><span class="saved-indicator" data-ind="stellaris"></span></div></div>
+<div class="small-entry" data-game="elitedangerous"><span><span><span class="num">#106</span> Elite Dangerous</span></span><div class="small-meta"><span class="saved-indicator" data-ind="elitedangerous"></span></div></div>
+<div class="small-entry" data-game="nomanssky"><span><span><span class="num">#107</span> No Man’s Sky</span></span><div class="small-meta"><span class="saved-indicator" data-ind="nomanssky"></span></div></div>
+<div class="small-entry" data-game="payday"><span><span><span class="num">#108</span> Payday – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="payday"></span></div></div>
+<div class="small-entry" data-game="saintsrow"><span><span><span class="num">#109</span> Saints Row (alte Ära)</span></span><div class="small-meta"><span class="saved-indicator" data-ind="saintsrow"></span></div></div>
+<div class="small-entry" data-game="ninokuni"><span><span><span class="num">#110</span> Ni No Kuni – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="ninokuni"></span></div></div>
+<div class="small-entry" data-game="valkyriachronicles"><span><span><span class="num">#111</span> Valkyria Chronicles</span></span><div class="small-meta"><span class="saved-indicator" data-ind="valkyriachronicles"></span></div></div>
+<div class="small-entry" data-game="legogames"><span><span><span class="num">#112</span> Lego Games (Traveller’s Tales)</span></span><div class="small-meta"><span class="saved-indicator" data-ind="legogames"></span></div></div>
+<div class="small-entry" data-game="sniperelite"><span><span><span class="num">#113</span> Sniper Elite – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="sniperelite"></span></div></div>
+<div class="small-entry" data-game="senuassaga"><span><span><span class="num">#114</span> Senua's Saga / Hellblade</span></span><div class="small-meta"><span class="saved-indicator" data-ind="senuassaga"></span></div></div>
+<div class="small-entry" data-game="wasteland"><span><span><span class="num">#115</span> Wasteland – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="wasteland"></span></div></div>
+<div class="small-entry" data-game="crusaderkings"><span><span><span class="num">#116</span> Crusader Kings – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="crusaderkings"></span></div></div>
+<div class="small-entry" data-game="europauniversalis"><span><span><span class="num">#117</span> Europa Universalis – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="europauniversalis"></span></div></div>
+<div class="small-entry" data-game="thetalosprinciple"><span><span><span class="num">#118</span> The Talos Principle – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="thetalosprinciple"></span></div></div>
+<div class="small-entry" data-game="amnesia"><span><span><span class="num">#119</span> Amnesia – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="amnesia"></span></div></div>
+<div class="small-entry" data-game="soma"><span><span><span class="num">#120</span> SOMA</span></span><div class="small-meta"><span class="saved-indicator" data-ind="soma"></span></div></div>
+<div class="small-entry" data-game="thestanleyparable"><span><span><span class="num">#121</span> The Stanley Parable</span></span><div class="small-meta"><span class="saved-indicator" data-ind="thestanleyparable"></span></div></div>
+<div class="small-entry" data-game="firewatch"><span><span><span class="num">#122</span> Firewatch</span></span><div class="small-meta"><span class="saved-indicator" data-ind="firewatch"></span></div></div>
+<div class="small-entry" data-game="whatremainsofedithfinch"><span><span><span class="num">#123</span> What Remains of Edith Finch</span></span><div class="small-meta"><span class="saved-indicator" data-ind="whatremainsofedithfinch"></span></div></div>
+<div class="small-entry" data-game="oxenfree"><span><span><span class="num">#124</span> Oxenfree – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="oxenfree"></span></div></div>
+<div class="small-entry" data-game="inside"><span><span><span class="num">#125</span> Inside / Limbo</span></span><div class="small-meta"><span class="saved-indicator" data-ind="inside"></span></div></div>
+<div class="small-entry" data-game="trine"><span><span><span class="num">#126</span> Trine – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="trine"></span></div></div>
+<div class="small-entry" data-game="shadowwarrior"><span><span><span class="num">#127</span> Shadow Warrior – Reboot</span></span><div class="small-meta"><span class="saved-indicator" data-ind="shadowwarrior"></span></div></div>
+<div class="small-entry" data-game="killingfloor"><span><span><span class="num">#128</span> Killing Floor – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="killingfloor"></span></div></div>
+<div class="small-entry" data-game="evilgenius"><span><span><span class="num">#129</span> Evil Genius</span></span><div class="small-meta"><span class="saved-indicator" data-ind="evilgenius"></span></div></div>
+<div class="small-entry" data-game="thecrew"><span><span><span class="num">#130</span> The Crew – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="thecrew"></span></div></div>
+<div class="small-entry" data-game="mafia1"><span><span><span class="num">#131</span> Mafia – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="mafia1"></span></div></div>
+<div class="small-entry" data-game="madmax"><span><span><span class="num">#132</span> Mad Max</span></span><div class="small-meta"><span class="saved-indicator" data-ind="madmax"></span></div></div>
+<div class="small-entry" data-game="middleearth"><span><span><span class="num">#133</span> Middle-Earth – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="middleearth"></span></div></div>
+<div class="small-entry" data-game="tropico"><span><span><span class="num">#134</span> Tropico – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="tropico"></span></div></div>
+<div class="small-entry" data-game="totalwarwarhammer"><span><span><span class="num">#135</span> Total War Warhammer – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="totalwarwarhammer"></span></div></div>
+<div class="small-entry" data-game="rimworldbiotechuniverse"><span><span><span class="num">#136</span> RimWorld Biotech Universe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="rimworldbiotechuniverse"></span></div></div>
+<div class="small-entry" data-game="kenshi"><span><span><span class="num">#137</span> Kenshi</span></span><div class="small-meta"><span class="saved-indicator" data-ind="kenshi"></span></div></div>
+<div class="small-entry" data-game="endlesslegend"><span><span><span class="num">#138</span> Endless Legend/Space</span></span><div class="small-meta"><span class="saved-indicator" data-ind="endlesslegend"></span></div></div>
+<div class="small-entry" data-game="arma"><span><span><span class="num">#139</span> Arma – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="arma"></span></div></div>
+<div class="small-entry" data-game="dayz"><span><span><span class="num">#140</span> DayZ</span></span><div class="small-meta"><span class="saved-indicator" data-ind="dayz"></span></div></div>
+<div class="small-entry" data-game="stateofdecay"><span><span><span class="num">#141</span> State of Decay – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="stateofdecay"></span></div></div>
+<div class="small-entry" data-game="deadisland"><span><span><span class="num">#142</span> Dead Island / Dying Light Universe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="deadisland"></span></div></div>
+<div class="small-entry" data-game="sniperghostwarrior"><span><span><span class="num">#143</span> Sniper Ghost Warrior</span></span><div class="small-meta"><span class="saved-indicator" data-ind="sniperghostwarrior"></span></div></div>
+<div class="small-entry" data-game="crysis"><span><span><span class="num">#144</span> Crysis – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="crysis"></span></div></div>
+<div class="small-entry" data-game="kingdomhearts"><span><span><span class="num">#145</span> Kingdom Hearts – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="kingdomhearts"></span></div></div>
+<div class="small-entry" data-game="talesof"><span><span><span class="num">#146</span> Tales of – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="talesof"></span></div></div>
+<div class="small-entry" data-game="atelier"><span><span><span class="num">#147</span> Atelier – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="atelier"></span></div></div>
+<div class="small-entry" data-game="sherlockholmes"><span><span><span class="num">#148</span> Sherlock Holmes – Frogwares</span></span><div class="small-meta"><span class="saved-indicator" data-ind="sherlockholmes"></span></div></div>
+<div class="small-entry" data-game="motorsportmanager"><span><span><span class="num">#149</span> Motorsport Manager</span></span><div class="small-meta"><span class="saved-indicator" data-ind="motorsportmanager"></span></div></div>
+<div class="small-entry" data-game="farmingsimulator"><span><span><span class="num">#150</span> Farming Simulator</span></span><div class="small-meta"><span class="saved-indicator" data-ind="farmingsimulator"></span></div></div>
+<div class="small-entry" data-game="worms"><span><span><span class="num">#151</span> Worms – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="worms"></span></div></div>
+<div class="small-entry" data-game="serioussam"><span><span><span class="num">#152</span> Serious Sam – neue Ära</span></span><div class="small-meta"><span class="saved-indicator" data-ind="serioussam"></span></div></div>
+<div class="small-entry" data-game="elex"><span><span><span class="num">#153</span> Elex / Gothic Revival Universe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="elex"></span></div></div>
+<div class="small-entry" data-game="greedfalluniverse"><span><span><span class="num">#154</span> GreedFall Universe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="greedfalluniverse"></span></div></div>
+<div class="small-entry" data-game="outlast"><span><span><span class="num">#155</span> Outlast – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="outlast"></span></div></div>
+<div class="small-entry" data-game="layersoffear"><span><span><span class="num">#156</span> Layers of Fear – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="layersoffear"></span></div></div>
+<div class="small-entry" data-game="somauniverse"><span><span><span class="num">#157</span> Soma Universe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="somauniverse"></span></div></div>
+<div class="small-entry" data-game="manhuntlegacy"><span><span><span class="num">#158</span> Manhunt Legacy</span></span><div class="small-meta"><span class="saved-indicator" data-ind="manhuntlegacy"></span></div></div>
+<div class="small-entry" data-game="specopstheline"><span><span><span class="num">#159</span> Spec Ops: The Line (Einzeltitel mit Legacy)</span></span><div class="small-meta"><span class="saved-indicator" data-ind="specopstheline"></span></div></div>
+<div class="small-entry" data-game="bulletstorm"><span><span><span class="num">#160</span> Bulletstorm</span></span><div class="small-meta"><span class="saved-indicator" data-ind="bulletstorm"></span></div></div>
+<div class="small-entry" data-game="shadowtactics"><span><span><span class="num">#161</span> Shadow Tactics</span></span><div class="small-meta"><span class="saved-indicator" data-ind="shadowtactics"></span></div></div>
+<div class="small-entry" data-game="desperadosiii"><span><span><span class="num">#162</span> Desperados III</span></span><div class="small-meta"><span class="saved-indicator" data-ind="desperadosiii"></span></div></div>
+<div class="small-entry" data-game="thebannersaga"><span><span><span class="num">#163</span> The Banner Saga – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="thebannersaga"></span></div></div>
+<div class="small-entry" data-game="darkwood"><span><span><span class="num">#164</span> Darkwood</span></span><div class="small-meta"><span class="saved-indicator" data-ind="darkwood"></span></div></div>
+<div class="small-entry" data-game="papersplease"><span><span><span class="num">#165</span> Papers, Please</span></span><div class="small-meta"><span class="saved-indicator" data-ind="papersplease"></span></div></div>
+<div class="small-entry" data-game="returnoftheobradinn"><span><span><span class="num">#166</span> Return of the Obra Dinn</span></span><div class="small-meta"><span class="saved-indicator" data-ind="returnoftheobradinn"></span></div></div>
+<div class="small-entry" data-game="slaythespire"><span><span><span class="num">#167</span> Slay the Spire</span></span><div class="small-meta"><span class="saved-indicator" data-ind="slaythespire"></span></div></div>
+<div class="small-entry" data-game="hades"><span><span><span class="num">#168</span> Hades</span></span><div class="small-meta"><span class="saved-indicator" data-ind="hades"></span></div></div>
+<div class="small-entry" data-game="hyperlightdrifter"><span><span><span class="num">#169</span> Hyper Light Drifter</span></span><div class="small-meta"><span class="saved-indicator" data-ind="hyperlightdrifter"></span></div></div>
+<div class="small-entry" data-game="deadcells"><span><span><span class="num">#170</span> Dead Cells</span></span><div class="small-meta"><span class="saved-indicator" data-ind="deadcells"></span></div></div>
+<div class="small-entry" data-game="ori1"><span><span><span class="num">#171</span> Ori – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="ori1"></span></div></div>
+<div class="small-entry" data-game="satisfactory"><span><span><span class="num">#172</span> Satisfactory</span></span><div class="small-meta"><span class="saved-indicator" data-ind="satisfactory"></span></div></div>
+<div class="small-entry" data-game="dysonsphereprogram"><span><span><span class="num">#173</span> Dyson Sphere Program</span></span><div class="small-meta"><span class="saved-indicator" data-ind="dysonsphereprogram"></span></div></div>
+<div class="small-entry" data-game="thesurge"><span><span><span class="num">#174</span> The Surge – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="thesurge"></span></div></div>
+<div class="small-entry" data-game="remnant"><span><span><span class="num">#175</span> Remnant – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="remnant"></span></div></div>
+<div class="small-entry" data-game="pubg"><span><span><span class="num">#176</span> PUBG (PC)</span></span><div class="small-meta"><span class="saved-indicator" data-ind="pubg"></span></div></div>
+<div class="small-entry" data-game="escapefromtarkov"><span><span><span class="num">#177</span> Escape from Tarkov</span></span><div class="small-meta"><span class="saved-indicator" data-ind="escapefromtarkov"></span></div></div>
+<div class="small-entry" data-game="insurgency"><span><span><span class="num">#178</span> Insurgency – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="insurgency"></span></div></div>
+<div class="small-entry" data-game="squad"><span><span><span class="num">#179</span> Squad</span></span><div class="small-meta"><span class="saved-indicator" data-ind="squad"></span></div></div>
+<div class="small-entry" data-game="huntshowdown"><span><span><span class="num">#180</span> Hunt: Showdown</span></span><div class="small-meta"><span class="saved-indicator" data-ind="huntshowdown"></span></div></div>
+<div class="small-entry" data-game="forhonor"><span><span><span class="num">#181</span> For Honor</span></span><div class="small-meta"><span class="saved-indicator" data-ind="forhonor"></span></div></div>
+<div class="small-entry" data-game="rainbowsixsiege"><span><span><span class="num">#182</span> Rainbow Six Siege</span></span><div class="small-meta"><span class="saved-indicator" data-ind="rainbowsixsiege"></span></div></div>
+<div class="small-entry" data-game="battlefield"><span><span><span class="num">#183</span> Battlefield – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="battlefield"></span></div></div>
+<div class="small-entry" data-game="callofduty"><span><span><span class="num">#184</span> Call of Duty – Reihe (nur PC/Console)</span></span><div class="small-meta"><span class="saved-indicator" data-ind="callofduty"></span></div></div>
+<div class="small-entry" data-game="titanquest"><span><span><span class="num">#185</span> Titan Quest – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="titanquest"></span></div></div>
+<div class="small-entry" data-game="pathologic"><span><span><span class="num">#186</span> Pathologic – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="pathologic"></span></div></div>
+<div class="small-entry" data-game="vampyr"><span><span><span class="num">#187</span> Vampyr</span></span><div class="small-meta"><span class="saved-indicator" data-ind="vampyr"></span></div></div>
+<div class="small-entry" data-game="greedfall"><span><span><span class="num">#188</span> GreedFall</span></span><div class="small-meta"><span class="saved-indicator" data-ind="greedfall"></span></div></div>
+<div class="small-entry" data-game="biomutant"><span><span><span class="num">#189</span> Biomutant</span></span><div class="small-meta"><span class="saved-indicator" data-ind="biomutant"></span></div></div>
+<div class="small-entry" data-game="theascent"><span><span><span class="num">#190</span> The Ascent</span></span><div class="small-meta"><span class="saved-indicator" data-ind="theascent"></span></div></div>
+<div class="small-entry" data-game="hellletloose"><span><span><span class="num">#191</span> Hell Let Loose</span></span><div class="small-meta"><span class="saved-indicator" data-ind="hellletloose"></span></div></div>
+<div class="small-entry" data-game="chivalry"><span><span><span class="num">#192</span> Chivalry – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="chivalry"></span></div></div>
+<div class="small-entry" data-game="mordhau"><span><span><span class="num">#193</span> Mordhau</span></span><div class="small-meta"><span class="saved-indicator" data-ind="mordhau"></span></div></div>
+<div class="small-entry" data-game="bannerlordmoddinguniverse"><span><span><span class="num">#194</span> Bannerlord Modding Universe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="bannerlordmoddinguniverse"></span></div></div>
+<div class="small-entry" data-game="vermintide"><span><span><span class="num">#195</span> Vermintide / Darktide – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="vermintide"></span></div></div>
+<div class="small-entry" data-game="riskofrain"><span><span><span class="num">#196</span> Risk of Rain – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="riskofrain"></span></div></div>
+<div class="small-entry" data-game="teardown"><span><span><span class="num">#197</span> Teardown</span></span><div class="small-meta"><span class="saved-indicator" data-ind="teardown"></span></div></div>
+<div class="small-entry" data-game="deeprockgalactic"><span><span><span class="num">#198</span> Deep Rock Galactic</span></span><div class="small-meta"><span class="saved-indicator" data-ind="deeprockgalactic"></span></div></div>
+<div class="small-entry" data-game="valheim"><span><span><span class="num">#199</span> Valheim</span></span><div class="small-meta"><span class="saved-indicator" data-ind="valheim"></span></div></div>
+<div class="small-entry" data-game="saltsanctuary"><span><span><span class="num">#200</span> Salt & Sanctuary – Reihe</span></span><div class="small-meta"><span class="saved-indicator" data-ind="saltsanctuary"></span></div></div>
+
+  </div>
+  <div class="legend" style="margin-top:18px; color:var(--muted)">Alle 200 Einträge sind jetzt in der gehobenen Darstellung — Icons / Metascore / Genre-Tags können ergänzt werden.</div>
+</div>
+
+<!-- DETAIL PAGE -->
+<div id="detailPage" aria-hidden="true">
+  <div class="detail-inner">
+    <a id="backToList" style="color:var(--muted); cursor:pointer; display:inline-block; margin-bottom:12px">← Zurück zur Übersicht</a>
+    <div class="detail-hero">
+      <div class="detail-cover" id="detailCover">COVER</div>
+      <div class="detail-meta">
+        <div style="font-size:28px; font-weight:900" id="detailTitle">Titel</div>
+        <div style="color:var(--muted); margin-bottom:12px" id="detailSub">ID</div>
+        
+        <div class="panel detail-feed">
+          <div class="detail-card rating-card">
+            <div class="detail-card-header">
+              <span class="chip">Deine Bewertung</span>
+              <span id="detailScoreVal" class="rating-value">50</span>
+            </div>
+            <div class="rating-slider-row">
+              <input id="detailScore" type="range" min="1" max="100" value="50" />
+            </div>
+          </div>
+
+          <div class="detail-card comment-card">
+            <div class="comment-header">
+              <div class="avatar-circle">🎮</div>
+              <div class="comment-meta">
+                <div class="comment-label">Dein Kommentar</div>
+                <div class="comment-hint">Teile deine Gedanken zu diesem Spiel.</div>
+              </div>
+            </div>
+            <textarea id="detailComment" placeholder="Schreibe etwas ..." class="comment-input"></textarea>
+          </div>
+
+          <div class="detail-card media-card">
+            <div class="upload-area" id="imagesUploadArea">
+              <div style="flex:1;">
+                <div class="media-header">
+                  <div class="media-title">Screenshots &amp; Clips</div>
+                </div>
+                <div class="thumbs" id="detailThumbs"></div>
+              </div>
+              <div>
+                <button id="pickImages" class="camera-btn" title="Screenshots hinzufügen">📷</button><span class="cover-hint">Hinweis: Das erste hochgeladene Bild wird als Cover verwendet.</span>
+                <input id="imagesInput" type="file" accept="image/*" multiple style="display:none" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+          <div style="margin-top:12px; display:flex; gap:8px; justify-content:flex-end">
+            <button id="saveDetail" class="btn-primary">Speichern</button>
+            <button id="deleteDetail" class="btn-primary" style="background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted)">Löschen (lokal)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let STORE_CACHE = {};
+async function initStore(){
+  try{
+    const res = await fetch('/api/store');
+    if(res.ok){
+      const data = await res.json();
+      if(data && typeof data === 'object') STORE_CACHE = data;
+    }
+  }catch(e){
+    STORE_CACHE = {};
+  }
+}
+function loadStore(){ return STORE_CACHE; }
+function saveStore(obj){
+  STORE_CACHE = obj || {};
+  fetch('/api/store', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(STORE_CACHE)
+  }).catch(()=>{});
+}
+
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  initStore().then(()=>{
+  // Grundaufbau der Karten (Cover-Box & Content-Wrap)
+  document.querySelectorAll('[data-game]').forEach(el=>{
+    if(el.classList.contains('card')){
+      const coverBox = document.createElement('div');
+      coverBox.className = 'card-cover-small';
+      coverBox.textContent = '';
+      el.insertBefore(coverBox, el.firstChild);
+
+      const contentWrap = document.createElement('div');
+      contentWrap.className = 'content-wrap';
+      const children = Array.from(el.childNodes).filter(n=> n !== coverBox);
+      children.forEach(n=> contentWrap.appendChild(n));
+      el.appendChild(contentWrap);
+    } else if(el.classList.contains('small-entry')){
+      const coverSpan = document.createElement('span');
+      coverSpan.className = 'entry-cover';
+      coverSpan.innerHTML = '';
+      const firstChild = el.firstElementChild;
+      if(firstChild) el.insertBefore(coverSpan, firstChild);
+      else el.appendChild(coverSpan);
+    }
+  });
+
+  updateAllCoversFromStore();
+  updateAllRatingsFromStore();
+
+  document.querySelectorAll('.card, .small-entry').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      if(e.target.closest('button') || e.target.tagName === 'BUTTON' || e.target.closest('.status-toggle')) return;
+      e.preventDefault();
+      const gid = el.getAttribute('data-game');
+      if(gid) location.hash = '#/game/' + encodeURIComponent(gid);
+    })
+  })
+
+  // Status-Kästchen für "abgeschlossen" (mit Persistenz)
+  const progressBox = document.getElementById('progressBox');
+  const totalCount = document.querySelectorAll('.card[data-game], .small-entry[data-game]').length;
+
+  function updateProgress(){
+    if(!progressBox) return;
+    const completedCount = document.querySelectorAll('.card.completed, .small-entry.completed').length;
+    progressBox.textContent = `Fortschritt: ${completedCount} / ${totalCount}`;
+  }
+
+  // Kästchen anlegen und initialen Zustand aus localStorage lesen
+  document.querySelectorAll('.card, .small-entry').forEach(card=>{
+    const gameId = card.getAttribute('data-game');
+    const box = document.createElement('div');
+    box.className = 'status-toggle';
+    box.title = 'Als abgeschlossen markieren';
+    card.appendChild(box);
+
+    if(gameId){
+      const store = loadStore();
+      const entry = store[gameId] || {};
+      if(entry.completed){
+        card.classList.add('completed');
+        box.textContent = '✓';
+      }
+    }
+
+    box.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      e.preventDefault();
+      const completed = !card.classList.contains('completed');
+      card.classList.toggle('completed', completed);
+
+      // Häkchen nur im aktiven Zustand anzeigen
+      box.textContent = completed ? '✓' : '';
+
+      // Persistieren
+      if(gameId){
+        const store = loadStore();
+        store[gameId] = store[gameId] || {};
+        store[gameId].completed = completed;
+        saveStore(store);
+      }
+
+      if(completed){
+        // größere Feuerwerksanimation über der ganzen Kachel
+        const fw = document.createElement('div');
+        fw.className = 'fireworks';
+        fw.innerHTML = '<span>🎉</span><span>✨</span><span>🕹️</span><span>⭐</span><span>💥</span>';
+        card.appendChild(fw);
+        setTimeout(()=>{ fw.remove(); }, 950);
+      }
+
+      updateProgress();
+    });
+  });
+
+  updateProgress();
+
+  setupDetailHandlers()
+  })
+})
+
+function saveCoverFor(gameId, dataUrl){
+  const store = loadStore()
+  store[gameId] = store[gameId] || {}
+  store[gameId].cover = dataUrl
+  saveStore(store)
+  const span = document.querySelector(`[data-ind="${gameId}"]`)
+  if(span) span.innerText = '✓ lokal'
+}
+
+
+function updateCardCover(gameId){
+  const store = loadStore();
+  const cover = store[gameId] && store[gameId].cover;
+  const card = document.querySelector(`[data-game="${gameId}"]`);
+  if(!card) return;
+
+  if(cover){
+    card.classList.add('has-cover');
+    card.style.backgroundImage = 'linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.9)), url("' + cover + '")';
+    card.style.backgroundSize = 'cover';
+    card.style.backgroundPosition = 'center';
+  } else {
+    card.classList.remove('has-cover');
+    card.style.backgroundImage = '';
+  }
+}
+
+function updateAllCoversFromStore(){
+  const store = loadStore();
+  document.querySelectorAll('[data-game]').forEach(el=>{
+    const gid = el.getAttribute('data-game');
+    if(!gid) return;
+    updateCardCover(gid);
+    const cover = store[gid] && store[gid].cover;
+    const span = document.querySelector(`[data-ind="${gid}"]`);
+    if(span) span.innerText = cover ? '✓ lokal' : '';
+  });
+}
+
+
+
+function updateAllRatingsFromStore(){
+  const store = loadStore();
+  document.querySelectorAll('.card[data-game]').forEach(card=>{
+    const gid = card.getAttribute('data-game');
+    if(!gid) return;
+    const entry = store[gid];
+    let ring = card.querySelector('.rating-ring');
+    const hasRating = entry && typeof entry.rating === 'number' && !isNaN(entry.rating);
+
+    if(!hasRating){
+      if(ring) ring.remove();
+      return;
+    }
+    if(!ring){
+      ring = document.createElement('div');
+      ring.className = 'rating-ring';
+      ring.innerHTML = `
+        <div class="rating-ring-inner">
+          <div class="rating-ring-bg"></div>
+          <div class="rating-ring-center"><span class="rating-ring-label"></span></div>
+        </div>
+      `;
+      card.appendChild(ring);
+    }
+    const rating = Math.max(0, Math.min(100, entry.rating));
+    const deg = (rating / 100) * 360;
+    const bg = ring.querySelector('.rating-ring-bg');
+    const label = ring.querySelector('.rating-ring-label');
+    if(bg) bg.style.background =
+      `conic-gradient(#22c55e 0deg ${deg}deg, #ef4444 ${deg}deg 360deg)`;
+    if(label) label.textContent = rating;
+  });
+}
+
+function setupDetailHandlers(){
+  const detailPage = document.getElementById('detailPage')
+  const back = document.getElementById('backToList')
+  const detailCover = document.getElementById('detailCover')
+  const detailTitle = document.getElementById('detailTitle')
+  const detailSub = document.getElementById('detailSub')
+  const detailScore = document.getElementById('detailScore')
+  const detailScoreVal = document.getElementById('detailScoreVal')
+  const detailComment = document.getElementById('detailComment')
+  const imagesInput = document.getElementById('imagesInput')
+  const pickImages = document.getElementById('pickImages')
+  const imagesUploadArea = document.getElementById('imagesUploadArea')
+  const detailThumbs = document.getElementById('detailThumbs')
+  const saveDetail = document.getElementById('saveDetail')
+  const deleteDetail = document.getElementById('deleteDetail')
+
+
+  let currentId = null
+  let tempImages = []
+  let tempCover = null
+
+  let lightboxEl = null
+  let lightboxImg = null
+  let lightboxIndex = 0
+  let lightboxCounter = null
+
+  function ensureLightbox(){
+    if(lightboxEl) return
+    lightboxEl = document.createElement('div')
+    lightboxEl.className = 'image-lightbox'
+    lightboxEl.innerHTML = `
+      <div class="image-lightbox-inner">
+        <div class="image-lightbox-main">
+          <button class="image-lightbox-close" type="button">✕</button>
+          <button class="image-lightbox-prev" type="button">‹</button>
+          <img src="" alt="Screenshot" />
+          <button class="image-lightbox-next" type="button">›</button>
+        </div>
+        <div class="image-lightbox-counter"></div>
+      </div>
+    `
+    detailPage.appendChild(lightboxEl)
+    lightboxImg = lightboxEl.querySelector('img')
+    lightboxCounter = lightboxEl.querySelector('.image-lightbox-counter')
+    const btnClose = lightboxEl.querySelector('.image-lightbox-close')
+    const btnPrev = lightboxEl.querySelector('.image-lightbox-prev')
+    const btnNext = lightboxEl.querySelector('.image-lightbox-next')
+
+    btnClose.addEventListener('click', ()=> closeLightbox())
+    btnPrev.addEventListener('click', ()=> stepLightbox(-1))
+    btnNext.addEventListener('click', ()=> stepLightbox(1))
+    lightboxEl.addEventListener('click', (e)=>{
+      if(e.target === lightboxEl) closeLightbox()
+    })
+  }
+
+  function openLightbox(startIndex){
+    if(!tempImages || !tempImages.length) return
+    ensureLightbox()
+    lightboxIndex = startIndex || 0
+    updateLightbox()
+    lightboxEl.style.display = 'flex'
+  }
+
+  function updateLightbox(){
+    if(!lightboxEl || !lightboxImg) return
+    const b64 = tempImages[lightboxIndex]
+    if(!b64) return
+    lightboxImg.src = b64
+    if(lightboxCounter){
+      lightboxCounter.textContent = (lightboxIndex+1) + ' / ' + tempImages.length
+    }
+  }
+
+  function closeLightbox(){
+    if(lightboxEl) lightboxEl.style.display = 'none'
+  }
+
+  function stepLightbox(delta){
+    if(!tempImages || !tempImages.length) return
+    lightboxIndex = (lightboxIndex + delta + tempImages.length) % tempImages.length
+    updateLightbox()
+  }
+
+
+  function open(gameId){
+    currentId = gameId
+    const el = document.querySelector(`[data-game="${gameId}"]`)
+    const title = el?.getAttribute('data-title') || el?.innerText || gameId
+    detailTitle.textContent = title
+    detailSub.textContent = 'Spiel-ID: ' + gameId
+    const store = loadStore()
+    const entry = store[gameId] || {}
+    detailScore.value = entry.rating || 50
+    detailScoreVal.textContent = entry.rating || 50
+    detailComment.value = entry.note || ''
+    tempImages = entry.images ? [...entry.images] : []
+    tempCover = entry.cover || null
+    if(tempCover) detailCover.innerHTML = '<img src="'+tempCover+'" style="width:100%;height:100%;object-fit:cover">'
+    else detailCover.textContent = initialsFromTitle(title)
+    renderThumbs()
+    detailPage.style.display = 'block'
+    location.hash = '#/game/' + encodeURIComponent(gameId)
+  }
+
+  function close(){ currentId = null; detailPage.style.display = 'none'; location.hash = '#/'; }
+
+  back.addEventListener('click', (e)=>{
+    e.preventDefault();
+    close();
+  });
+
+  function renderThumbs(){
+    detailThumbs.innerHTML = ''
+    tempImages.forEach((b64, idx)=>{
+      const t = document.createElement('div'); t.className='thumb-item'
+      const img = document.createElement('img'); img.src = b64
+      const d = document.createElement('div'); d.className='del'; d.textContent='✕'
+      d.addEventListener('click',(ev)=>{ ev.stopPropagation(); tempImages.splice(idx,1); renderThumbs() })
+      t.addEventListener('click', ()=>{ openLightbox(idx) })
+      t.appendChild(img); t.appendChild(d); detailThumbs.appendChild(t)
+    })
+  }
+
+  window.addEventListener('hashchange', ()=>{
+    const id = parseHashForGame()
+    if(id) open(id)
+    else close()
+  })
+  function parseHashForGame(){ const h = location.hash || ''; if(h.startsWith('#/game/')) return decodeURIComponent(h.replace('#/game/','')); return null }
+
+  const initial = parseHashForGame()
+  if(initial) setTimeout(()=>{ open(initial) }, 120)
+
+  detailScore.oninput = ()=> detailScoreVal.textContent = detailScore.value
+
+
+  if(pickImages && imagesInput && imagesUploadArea){
+    pickImages.addEventListener('click', ()=> imagesInput.click());
+    imagesInput.addEventListener('change', (e)=> handleImages(e.target.files));
+    imagesUploadArea.addEventListener('drop', (e)=>{ e.preventDefault(); handleImages(e.dataTransfer.files) });
+    imagesUploadArea.addEventListener('dragover', (e)=>{ e.preventDefault() });
+  }
+
+  function handleImages(files){ Array.from(files).forEach(file=>{ if(!file.type.startsWith('image/')) return; const r=new FileReader(); r.onload=(ev)=>{ tempImages.push(ev.target.result); renderThumbs() }; r.readAsDataURL(file) }) }
+
+  saveDetail.addEventListener('click', ()=>{
+    if(!currentId) return
+    const store = loadStore()
+    store[currentId] = {
+      rating: parseInt(detailScore.value,10),
+      note: detailComment.value || '',
+      images: tempImages,
+      cover: (tempImages && tempImages[0]) || (store[currentId] && store[currentId].cover) || null,
+      savedAt: new Date().toISOString()
+    }
+    saveStore(store)
+    updateCardCover(currentId)
+    updateAllRatingsFromStore()
+    const span = document.querySelector(`[data-ind="${currentId}"]`)
+    if(span) span.innerText = '✓ lokal'
+    alert('Gespeichert (lokal).')
+    close()
+  })
+
+  deleteDetail.addEventListener('click', ()=>{
+    if(!currentId) return
+    if(!confirm('Alle lokalen Daten für dieses Spiel löschen?')) return
+    const store = loadStore(); delete store[currentId]; saveStore(store)
+    tempImages = []; tempCover = null; detailComment.value=''; detailScore.value=50; detailScoreVal.textContent=50
+    detailCover.textContent = initialsFromTitle(detailTitle.textContent)
+    updateCardCover(currentId)
+    updateAllRatingsFromStore()
+    const span = document.querySelector(`[data-ind="${currentId}"]`); if(span) span.innerText=''
+    alert('Gelöscht.')
+    close()
+  })
+}
+function initialsFromTitle(title){ const words = title.replace(/[^\w\s]/g,'').split(/\s+/).filter(Boolean); if(words.length===0) return title.slice(0,2).toUpperCase(); if(words.length===1) return words[0].slice(0,2).toUpperCase(); return (words[0][0] + (words[1][0]||'')).toUpperCase(); }
+</script>
+</body>
+</html>
